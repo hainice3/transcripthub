@@ -83,7 +83,14 @@ async function youtubeTranscriptYtdlp(id, wantLang) {
 async function youtubeTranscript(id, wantLang) {
   // Primary route: yt-dlp (the plain timedtext API returns empty from many server IPs)
   try { return await youtubeTranscriptYtdlp(id, wantLang); }
-  catch (e) { if (e.code === 'NO_CAPTIONS') throw e; return youtubeTranscriptWeb(id, wantLang); }
+  catch (e) {
+    if (e.code === 'NO_CAPTIONS') throw e;
+    const msg = (e.stderr || e.message || '').toString();
+    if (/not made this video available in your country|available in your country|region/i.test(msg)) throw new Error('This video is blocked outside its country (the uploader restricted it by region), so the server cannot read it. Try another video.');
+    if (/private|members-only|sign in/i.test(msg)) throw new Error('This video is private or members-only, so its transcript cannot be fetched. Try a public video.');
+    try { return await youtubeTranscriptWeb(id, wantLang); }
+    catch (_) { throw new Error('YouTube refused this request from the server (rate limit or block). Wait a minute and try again, or try another video.'); }
+  }
 }
 async function youtubeTranscriptWeb(id, wantLang) {
   const html = await fetchText(`https://www.youtube.com/watch?v=${id}`);
