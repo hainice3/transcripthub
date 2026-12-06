@@ -168,7 +168,7 @@ function showErr(m){const e=$('err');e.textContent='⚠️ '+m;e.style.display='
 function render(){
  $('result').style.display='block';
  $('thumb').src=DATA.thumbnail||'';$('thumb').style.display=DATA.thumbnail?'block':'none';
- $('vtitle').textContent=DATA.title;$('vauthor').textContent=(DATA.author?('@'+DATA.author.replace(/^@/,'')+' · ':'')+DATA.sourceUrl;
+ $('vtitle').textContent=DATA.title;$('vauthor').textContent=(DATA.author?('@'+DATA.author+' · '):'')+DATA.sourceUrl;
  const a=DATA.analysis;
  $('stats').innerHTML=[['Language',DATA.language],['Captions',DATA.captionKind],['Duration',fmtT(DATA.duration)],['Words',a.wordCount],['Reading',a.readingMinutes+' min'],['Segments',DATA.segments.length]].map(x=>`<div class="stat">${x[0]}: <b>${x[1]}</b></div>`).join('');
  const pl=$('player');
