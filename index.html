@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TranscriptHub — YouTube & Instagram Reel Transcript Generator</title>
+<meta name="description" content="Free advanced transcript generator for YouTube videos, Shorts and Instagram Reels. Timestamps, AI summary, chapters, keywords, translation and downloads in TXT, SRT, VTT and PDF.">
+<style>
+:root{--bg:#070812;--card:#10101f;--card2:#16162a;--line:#262640;--txt:#f2f2fa;--mut:#9a9ab5;--a1:#ff3d68;--a2:#8b5cf6;--a3:#22d3ee;--ok:#34d399}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh}
+body.light{--bg:#f4f4fa;--card:#fff;--card2:#eeeef8;--line:#dcdcf0;--txt:#17172a;--mut:#5c5c78}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.hwrap{max-width:1080px;margin:0 auto;padding:14px 18px;display:flex;align-items:center;gap:10px}
+.logo{font-size:22px;font-weight:800;background:linear-gradient(90deg,var(--a1),var(--a2),var(--a3));-webkit-background-clip:text;background-clip:text;color:transparent}
+header .sp{flex:1}
+.tbtn{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:20px;padding:7px 14px;cursor:pointer;font-size:13px}
+.hero{max-width:1080px;margin:0 auto;padding:44px 18px 10px;text-align:center}
+.hero h1{font-size:clamp(28px,5vw,46px);line-height:1.15;font-weight:900}
+.hero h1 span{background:linear-gradient(90deg,var(--a1),var(--a2),var(--a3));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--mut);margin:14px auto 0;max-width:640px;font-size:16px}
+.box{max-width:860px;margin:28px auto 0;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+input[type=text],select,textarea{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:13px 14px;font-size:15px}
+#url{flex:1;min-width:240px}
+.go{background:linear-gradient(90deg,var(--a1),var(--a2));color:#fff;border:none;border-radius:12px;padding:13px 26px;font-size:15px;font-weight:700;cursor:pointer}
+.go:disabled{opacity:.55;cursor:wait}
+.opts{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px;align-items:center;font-size:14px;color:var(--mut)}
+.chip{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:700}
+.yt{background:#ff0033;color:#fff}.ig{background:linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7);color:#fff}.none{background:var(--card2);color:var(--mut)}
+.feats{max-width:1080px;margin:26px auto;padding:0 18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.feat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.feat b{display:block;margin-bottom:5px;font-size:15px}.feat span{color:var(--mut);font-size:13px;line-height:1.5}
+main{max-width:1080px;margin:0 auto;padding:10px 18px 60px}
+.err{display:none;background:#3d1220;border:1px solid #ff3d68;color:#ffd7e0;border-radius:12px;padding:14px 16px;margin:18px 0;font-size:14.5px;line-height:1.55}
+.spin{display:none;text-align:center;padding:34px;color:var(--mut)}
+.spin i{display:block;width:38px;height:38px;margin:0 auto 12px;border:4px solid var(--line);border-top-color:var(--a2);border-radius:50%;animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#result{display:none}
+.vhead{display:flex;gap:16px;flex-wrap:wrap;margin:20px 0}
+.vhead img{width:280px;max-width:100%;border-radius:14px;border:1px solid var(--line)}
+.vmeta{flex:1;min-width:240px}
+.vmeta h2{font-size:20px;line-height:1.35;margin-bottom:8px}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px}
+.stat b{color:var(--a3)}
+#player{width:100%;aspect-ratio:16/9;border:0;border-radius:14px;display:none;margin-bottom:16px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.tab{background:var(--card);border:1px solid var(--line);color:var(--txt);padding:9px 16px;border-radius:20px;cursor:pointer;font-size:14px}
+.tab.on{background:linear-gradient(90deg,var(--a1),var(--a2));color:#fff;border:none}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.toolbar button,.toolbar select{font-size:13.5px;padding:9px 13px}
+.abtn{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:10px;cursor:pointer}
+.abtn:hover{border-color:var(--a2)}
+.seg{display:flex;gap:12px;padding:9px 12px;border-radius:10px;line-height:1.6;font-size:15px}
+.seg:hover{background:var(--card)}
+.ts{color:var(--a3);font-family:monospace;font-size:13px;white-space:nowrap;cursor:pointer;padding-top:3px;background:none;border:none}
+.seg mark{background:#f9ce34;color:#111;border-radius:3px;padding:0 2px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;line-height:1.75;font-size:15px}
+.kw{display:inline-block;background:var(--card2);border:1px solid var(--line);border-radius:18px;padding:6px 13px;margin:0 7px 9px 0;font-size:13.5px}
+.chap{padding:12px 0;border-bottom:1px dashed var(--line)}.chap:last-child{border:none}
+.chap b{color:var(--a3);cursor:pointer}
+.hist{margin-top:26px}.hist h3{margin-bottom:10px}
+.hist a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 14px;margin-bottom:8px;color:var(--txt);text-decoration:none;font-size:14px;cursor:pointer}
+footer{border-top:1px solid var(--line);padding:24px 18px;text-align:center;color:var(--mut);font-size:13px}
+#bulk{width:100%;min-height:74px;margin-top:12px;display:none}
+@media print{header,.hero,.box,.tabs,.toolbar,.feats,footer,#player,.vhead img{display:none!important}body{background:#fff;color:#000}.seg,.panel{color:#000}}
+</style>
+</head>
+<body>
+<header><div class="hwrap"><div class="logo">🎙️ TranscriptHub</div><div class="sp"></div>
+<button class="tbtn" onclick="document.getElementById('bulk').style.display=document.getElementById('bulk').style.display==='block'?'none':'block'">Bulk links</button>
+<button class="tbtn" onclick="document.body.classList.toggle('light')">🌗 Theme</button></div></header>
+
+<section class="hero">
+<h1>YouTube & Instagram <span>Transcript Generator</span></h1>
+<p>Paste any YouTube video, Shorts or public Instagram Reel link — get the full transcript with timestamps, AI summary, chapters, keywords, translation and downloads. Free, no sign-up.</p>
+<div class="box">
+<div class="row">
+<input type="text" id="url" placeholder="Paste YouTube or Instagram Reel link here…">
+<select id="lang"><option value="auto">Language: Auto</option><option value="en">English</option><option value="hi">Hindi</option><option value="es">Spanish</option><option value="fr">French</option><option value="de">German</option><option value="pt">Portuguese</option><option value="ar">Arabic</option><option value="ja">Japanese</option><option value="ko">Korean</option></select>
+<button class="go" id="go">Get Transcript</button>
+</div>
+<textarea id="bulk" placeholder="Bulk mode: paste one link per line, then press Get Transcript — they will be processed one by one and saved in History."></textarea>
+<div class="opts">
+<span id="detect" class="chip none">No link yet</span>
+<label><input type="checkbox" id="showTs" checked> Show timestamps</label>
+<span>Works with: youtube.com · youtu.be · Shorts · instagram.com/reel</span>
+</div>
+</div>
+</section>
+
+<div class="feats">
+<div class="feat"><b>⏱️ Clickable timestamps</b><span>Click any time to play the YouTube video from that exact moment.</span></div>
+<div class="feat"><b>🤖 AI Summary + Chapters</b><span>Instant summary, auto chapters and top keywords from every transcript.</span></div>
+<div class="feat"><b>🌍 Translate</b><span>Translate the full transcript to Hindi, English and 8 more languages.</span></div>
+<div class="feat"><b>⬇️ All downloads</b><span>TXT, SRT, VTT, JSON and print-ready PDF — with or without timestamps.</span></div>
+</div>
+<main>
+<div class="err" id="err"></div>
+<div class="spin" id="spin"><i></i><span id="spinTxt">Fetching transcript…</span></div>
+
+<section id="result">
+<div class="vhead"><img id="thumb" alt=""><div class="vmeta"><h2 id="vtitle"></h2><div id="vauthor" style="color:var(--mut)"></div>
+<div class="stats" id="stats"></div></div></div>
+<iframe id="player" allowfullscreen allow="autoplay; encrypted-media"></iframe>
+
+<div class="tabs">
+<button class="tab on" data-tab="transcript">📝 Transcript</button>
+<button class="tab" data-tab="summary">🤖 Summary</button>
+<button class="tab" data-tab="chapters">📑 Chapters</button>
+<button class="tab" data-tab="keywords">🔑 Keywords</button>
+</div>
+
+<div id="tab-transcript">
+<div class="toolbar">
+<input type="text" id="search" placeholder="🔍 Search in transcript…" style="flex:1;min-width:170px">
+<span id="scount" style="align-self:center;color:var(--mut);font-size:13px"></span>
+<button class="abtn" onclick="copyTranscript(false)">Copy (no time)</button>
+<button class="abtn" onclick="copyTranscript(true)">Copy (with time)</button>
+<button class="abtn" onclick="downloadAs('txt')">TXT</button>
+<button class="abtn" onclick="downloadAs('srt')">SRT</button>
+<button class="abtn" onclick="downloadAs('vtt')">VTT</button>
+<button class="abtn" onclick="downloadAs('json')">JSON</button>
+<button class="abtn" onclick="window.print()">PDF / Print</button>
+<select id="trLang"><option value="">Translate to…</option><option value="hi">Hindi</option><option value="en">English</option><option value="es">Spanish</option><option value="fr">French</option><option value="ar">Arabic</option><option value="ur">Urdu</option><option value="bn">Bengali</option><option value="ta">Tamil</option><option value="te">Telugu</option><option value="mr">Marathi</option></select>
+</div>
+<div id="segments"></div>
+</div>
+<div id="tab-summary" class="panel" style="display:none"></div>
+<div id="tab-chapters" class="panel" style="display:none"></div>
+<div id="tab-keywords" class="panel" style="display:none"></div>
+
+<div class="hist" id="histBox" style="display:none"><h3>🕘 Your recent transcripts</h3><div id="hist"></div></div>
+</section>
+</main>
+<footer>TranscriptHub — free transcript tool for creators, students and researchers. Transcripts belong to the original creators; use them fairly.<br>Note: Instagram Reels without captions need AI audio transcription; if a reel is private or Instagram blocks it, the transcript cannot be fetched.</footer>
+
+<script>
+let DATA=null;
+const $=id=>document.getElementById(id);
+const fmtT=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':':'')+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0')};
+const srtT=s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=Math.floor(s%60),ms=Math.floor((s%1)*1000);return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0')+','+String(ms).padStart(3,'0')};
+function detect(){const u=$('url').value;const d=$('detect');
+ if(/youtube\.com|youtu\.be/.test(u)){d.textContent='▶ YouTube detected';d.className='chip yt'}
+ else if(/instagram\.com/.test(u)){d.textContent='📸 Instagram detected';d.className='chip ig'}
+ else{d.textContent=u?'Unknown link':'No link yet';d.className='chip none'}}
+$('url').addEventListener('input',detect);
+$('url').addEventListener('paste',()=>setTimeout(detect,50));
+
+async function getOne(url){
+ const r=await fetch('/api/transcript',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,lang:$('lang').value})});
+ const j=await r.json(); if(!r.ok) throw new Error(j.error||'Failed'); return j;
+}
+$('go').onclick=async()=>{
+ const bulk=$('bulk').style.display==='block'?$('bulk').value.split('\n').map(x=>x.trim()).filter(Boolean):[];
+ const urls=bulk.length?bulk:[$('url').value.trim()];
+ if(!urls[0]){showErr('Please paste a link first.');return}
+ $('go').disabled=true;$('err').style.display='none';$('result').style.display='none';$('spin').style.display='block';
+ try{
+  for(let i=0;i<urls.length;i++){ $('spinTxt').textContent=urls.length>1?`Processing ${i+1} of ${urls.length}…`:(urls[0].includes('instagram')?'Fetching reel — this can take a little longer…':'Fetching transcript…');
+   DATA=await getOne(urls[i]); saveHist(DATA); }
+  render();
+ }catch(e){showErr(e.message)}
+ $('spin').style.display='none';$('go').disabled=false;
+};
+function showErr(m){const e=$('err');e.textContent='⚠️ '+m;e.style.display='block'}
+function render(){
+ $('result').style.display='block';
+ $('thumb').src=DATA.thumbnail||'';$('thumb').style.display=DATA.thumbnail?'block':'none';
+ $('vtitle').textContent=DATA.title;$('vauthor').textContent=(DATA.author?('@'+DATA.author.replace(/^@/,'')+' · ':'')+DATA.sourceUrl;
+ const a=DATA.analysis;
+ $('stats').innerHTML=[['Language',DATA.language],['Captions',DATA.captionKind],['Duration',fmtT(DATA.duration)],['Words',a.wordCount],['Reading',a.readingMinutes+' min'],['Segments',DATA.segments.length]].map(x=>`<div class="stat">${x[0]}: <b>${x[1]}</b></div>`).join('');
+ const pl=$('player');
+ if(DATA.platform==='youtube'){pl.style.display='block';pl.src='https://www.youtube.com/embed/'+DATA.id+'?rel=0'}else pl.style.display='none';
+ $('tab-summary').textContent=a.summary||'No summary could be generated.';
+ $('tab-chapters').innerHTML=a.chapters.map(c=>`<div class="chap"><b onclick="seek(${c.start})">${fmtT(c.start)}</b> — <b style="color:var(--txt);cursor:default">${c.title}</b><br><span style="color:var(--mut)">${c.text}…</span></div>`).join('')||'No chapters.';
+ $('tab-keywords').innerHTML=a.keywords.map(k=>`<span class="kw">${k.word} · ${k.count}</span>`).join('')||'No keywords.';
+ drawSegs('');renderHist();
+}
+function drawSegs(q){
+ const showTs=$('showTs').checked;let hits=0;
+ $('segments').innerHTML=DATA.segments.map(s=>{
+  let t=s.text; if(q){const i=t.toLowerCase().indexOf(q.toLowerCase()); if(i>=0){hits++; t=t.slice(0,i)+'<mark>'+t.slice(i,i+q.length)+'</mark>'+t.slice(i+q.length)}}
+  return `<div class="seg">${showTs?`<button class="ts" onclick="seek(${s.start})">${fmtT(s.start)}</button>`:''}<div>${t}</div></div>`}).join('');
+ $('scount').textContent=q?hits+' match'+(hits===1?'':'es'):'';
+}
+function seek(s){ if(DATA.platform==='youtube'){const pl=$('player');pl.src='https://www.youtube.com/embed/'+DATA.id+'?start='+Math.floor(s)+'&autoplay=1&rel=0';pl.scrollIntoView({behavior:'smooth',block:'center'})} }
+$('showTs').onchange=()=>DATA&&drawSegs($('search').value);
+$('search').addEventListener('input',e=>DATA&&drawSegs(e.target.value));
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+ ['transcript','summary','chapters','keywords'].forEach(t=>$('tab-'+t).style.display=t===b.dataset.tab?(t==='transcript'?'block':'block'):'none')});
+function plain(withTs){return DATA.segments.map(s=>(withTs?'['+fmtT(s.start)+'] ':'')+s.text).join('\n')}
+async function copyTranscript(withTs){await navigator.clipboard.writeText(plain(withTs));alert('Transcript copied!')}
+function downloadAs(kind){
+ let content='',mime='text/plain',ext=kind;
+ if(kind==='txt')content=DATA.title+'\n'+DATA.sourceUrl+'\n\n'+plain(true);
+ if(kind==='srt')content=DATA.segments.map((s,i)=>`${i+1}\n${srtT(s.start)} --> ${srtT(s.start+(s.dur||2))}\n${s.text}\n`).join('\n');
+ if(kind==='vtt')content='WEBVTT\n\n'+DATA.segments.map(s=>`${srtT(s.start).replace(',','.')} --> ${srtT(s.start+(s.dur||2)).replace(',','.')}\n${s.text}\n`).join('\n');
+ if(kind==='json'){content=JSON.stringify(DATA,null,2);mime='application/json'}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:mime}));a.download='transcript.'+ext;a.click();
+}
+$('trLang').onchange=async e=>{
+ if(!e.target.value||!DATA)return; const target=e.target.value; e.target.disabled=true;
+ try{const full=DATA.segments.map(s=>s.text).join(' ');
+  const r=await fetch('/api/translate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:full.slice(0,12000),target})});
+  const j=await r.json(); if(!r.ok)throw new Error(j.error);
+  $('tab-summary').textContent='🌍 Translated ('+target+'): '+j.translated;
+  document.querySelector('[data-tab="summary"]').click();
+ }catch(err){showErr('Translation failed: '+err.message)} e.target.disabled=false;e.target.value='';
+};
+function saveHist(d){try{const h=JSON.parse(localStorage.getItem('th_hist')||'[]');h.unshift({title:d.title,url:d.sourceUrl,platform:d.platform,at:Date.now()});localStorage.setItem('th_hist',JSON.stringify(h.slice(0,10)))}catch(e){}}
+function renderHist(){try{const h=JSON.parse(localStorage.getItem('th_hist')||'[]');if(!h.length)return;$('histBox').style.display='block';
+ $('hist').innerHTML=h.map(x=>`<a onclick="document.getElementById('url').value='${x.url}';detect();document.getElementById('go').click()">${x.platform==='youtube'?'▶':'📸'} ${x.title} <span style="color:var(--mut)">— ${new Date(x.at).toLocaleString()}</span></a>`).join('')}catch(e){}}
+renderHist();
+</script>
+</body>
+</html>
