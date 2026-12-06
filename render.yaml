@@ -3,7 +3,7 @@ services:
     name: transcripthub
     runtime: node
     plan: free
-    buildCommand: python3 -m venv .venv && .venv/bin/pip install yt-dlp faster-whisper "av==12.3.0"
+    buildCommand: python3 -m venv .venv && .venv/bin/pip install yt-dlp 
     startCommand: node server.js
     envVars:
       - key: NODE_VERSION
