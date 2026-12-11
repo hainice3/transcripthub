@@ -8,3 +8,5 @@ services:
     envVars:
       - key: NODE_VERSION
         value: 20
+      - key: TRANSCRIPT_API_KEY
+        sync: false
