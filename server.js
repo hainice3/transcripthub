@@ -135,7 +135,20 @@ async function youtubeTranscriptApi(id, wantLang) {
   };
 }
 
+// Small in-memory cache: the same video asked again is served instantly and
+// never spends a TranscriptAPI credit twice. Capped so RAM stays tiny.
+const transcriptCache = new Map();
 async function youtubeTranscript(id, wantLang) {
+  const cacheKey = id + '|' + (wantLang || 'auto');
+  const hit = transcriptCache.get(cacheKey);
+  if (hit) return hit;
+  const result = await youtubeTranscriptUncached(id, wantLang);
+  if (transcriptCache.size >= 200) transcriptCache.delete(transcriptCache.keys().next().value);
+  transcriptCache.set(cacheKey, result);
+  return result;
+}
+async function youtubeTranscriptUncached(id, wantLang) {
+  // Primary route: yt-dlp (the plain timedtext API returns empty from many server IPs)
   try { return await youtubeTranscriptYtdlp(id, wantLang); }
   catch (e) {
     if (e.code === 'NO_CAPTIONS') throw e;
