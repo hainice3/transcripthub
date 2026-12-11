@@ -80,14 +80,71 @@ async function youtubeTranscriptYtdlp(id, wantLang) {
     };
   } finally { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (_) {} }
 }
+// ---------- TranscriptAPI (paid-credit fallback, key from env only) ----------
+const TRANSCRIPT_API_KEY = process.env.TRANSCRIPT_API_KEY || '';
+
+async function transcriptApiGet(pathAndQuery) {
+  const r = await fetch('https://transcriptapi.com/api/v2' + pathAndQuery, {
+    headers: { 'Authorization': 'Bearer ' + TRANSCRIPT_API_KEY, 'User-Agent': 'TranscriptHub/1.0' }
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const err = new Error((j && (j.message || j.error)) || ('TranscriptAPI HTTP ' + r.status));
+    err.status = r.status;
+    if (r.status === 404) err.code = 'NO_CAPTIONS';
+    throw err;
+  }
+  return j;
+}
+
+async function youtubeTranscriptApi(id, wantLang) {
+  if (!TRANSCRIPT_API_KEY) throw Object.assign(new Error('TranscriptAPI key not configured'), { code: 'NO_API_KEY' });
+  let meta = {};
+  let availableLanguages = [];
+  try {
+    meta = await transcriptApiGet('/youtube/info?video_url=' + encodeURIComponent(id));
+    const langs = meta.available_languages || meta.availableLanguages || [];
+    availableLanguages = langs.map(l => {
+      if (typeof l === 'string') return { code: l, name: l, kind: l.startsWith('asr') ? 'asr' : 'manual' };
+      const code = l.code || l.language || l.lang || '';
+      return { code, name: l.name || code, kind: l.kind === 'auto' ? 'asr' : 'manual' };
+    });
+  } catch (e) {
+    if (e.code === 'NO_CAPTIONS') throw e;
+    meta = {};
+  }
+  let qs = '/youtube/transcript?video_url=' + encodeURIComponent(id) + '&format=json&include_timestamp=true&send_metadata=true';
+  if (wantLang && wantLang !== 'auto') qs += '&language=' + encodeURIComponent(wantLang + ',en,hi');
+  const j = await transcriptApiGet(qs);
+  const raw = j.transcript || j.segments || [];
+  const segments = raw.map(s => ({ start: s.start || 0, dur: s.duration || s.dur || 0, text: decodeEntities(String(s.text || '')).replace(/\s+/g, ' ').trim() })).filter(s => s.text);
+  if (!segments.length) throw Object.assign(new Error('No captions'), { code: 'NO_CAPTIONS' });
+  const m = j.metadata || meta.metadata || meta || {};
+  const language = j.language || m.language || 'en';
+  return {
+    platform: 'youtube', id,
+    title: m.title || j.title || 'YouTube Video',
+    author: m.author || m.channel || j.author || '',
+    thumbnail: m.thumbnail || j.thumbnail || ('https://i.ytimg.com/vi/' + id + '/hqdefault.jpg'),
+    duration: j.length_seconds || m.length_seconds || m.duration || (segments.length ? segments[segments.length - 1].start + (segments[segments.length - 1].dur || 0) : 0),
+    language,
+    captionKind: String(language).startsWith('asr') ? 'auto-generated' : 'manual',
+    availableLanguages,
+    segments,
+    sourceUrl: 'https://www.youtube.com/watch?v=' + id
+  };
+}
+
 async function youtubeTranscript(id, wantLang) {
-  // Primary route: yt-dlp (the plain timedtext API returns empty from many server IPs)
   try { return await youtubeTranscriptYtdlp(id, wantLang); }
   catch (e) {
     if (e.code === 'NO_CAPTIONS') throw e;
     const msg = (e.stderr || e.message || '').toString();
-    if (/not made this video available in your country|available in your country|region/i.test(msg)) throw new Error('This video is blocked outside its country (the uploader restricted it by region), so the server cannot read it. Try another video.');
-    if (/private|members-only|sign in/i.test(msg)) throw new Error('This video is private or members-only, so its transcript cannot be fetched. Try a public video.');
+    const regionLocked = /not made this video available in your country|available in your country|region/i.test(msg);
+    if (!regionLocked && /private|members-only|sign in/i.test(msg)) throw new Error('This video is private or members-only, so its transcript cannot be fetched. Try a public video.');
+    try { return await youtubeTranscriptApi(id, wantLang); }
+    catch (apiErr) { console.error('[transcripthub] TranscriptAPI fallback failed:', (apiErr && apiErr.message) || apiErr); }
+    if (regionLocked) throw new Error('This video is blocked outside its country (the uploader restricted it by region), so the server cannot read it. Try another video.');
     try { return await youtubeTranscriptWeb(id, wantLang); }
     catch (_) { throw new Error('YouTube refused this request from the server (rate limit or block). Wait a minute and try again, or try another video.'); }
   }
@@ -195,8 +252,16 @@ async function instagramTranscript(url, wantLang) {
   const whisperScript = path.join(__dirname, 'transcribe.py');
   if (fs.existsSync(whisperScript)) {
     try {
-      const out = await runYtdlp(['-x', '--audio-format', 'mp3', '-o', path.join(require('os').tmpdir(), 'reel-%(id)s.%(ext)s'), '--print', 'after_move:filepath', '--no-warnings', url], 120000);
-      const file = out.trim().split('\n').pop();
+      // No ffmpeg on Render: download bestaudio as-is; faster-whisper decodes via PyAV.
+      const out = await runYtdlp(['-f', 'bestaudio/best', '--no-playlist', '-o', path.join(require('os').tmpdir(), 'reel-%(id)s.%(ext)s'), '--print', 'after_move:filepath', '--no-warnings', url], 120000);
+      let file = out.trim().split('\n').pop();
+      if (!file || !fs.existsSync(file)) {
+        try {
+          const dir = require('os').tmpdir();
+          const cands = fs.readdirSync(dir).filter(f => f.startsWith('reel-' + (info.id || '') + '.')).map(f => path.join(dir, f));
+          if (cands.length) file = cands.sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];
+        } catch (_) {}
+      }
       const py = fs.existsSync(path.join(__dirname, '.venv', 'bin', 'python')) ? path.join(__dirname, '.venv', 'bin', 'python') : 'python3';
       const tOut = await new Promise((resolve, reject) => execFile(py, [whisperScript, file], { timeout: 600000, maxBuffer: 32 * 1024 * 1024 }, (e, so, se) => e ? reject(new Error(se || e.message)) : resolve(so)));
       const parsed = JSON.parse(tOut);
@@ -207,7 +272,7 @@ async function instagramTranscript(url, wantLang) {
         captionKind: 'whisper-ai', availableLanguages: [{ code: parsed.language || 'auto', name: 'Whisper AI', kind: 'asr' }],
         segments: parsed.segments, sourceUrl: url
       };
-    } catch (e) { /* fall through to clear error */ }
+    } catch (e) { console.error('[transcripthub] whisper path failed:', (e && e.message) || e); /* fall through to clear error */ }
   }
   throw Object.assign(new Error('This reel has no captions, and AI audio transcription (Whisper) is not active on this server yet, so a transcript cannot be made for it. YouTube videos and reels that carry captions work fully.'), { code: 'IG_NO_CAPTIONS' });
 }
@@ -291,7 +356,7 @@ const server = http.createServer(async (req, res) => {
       const translated = await translateText(text, target);
       return sendJSON(res, 200, { translated });
     }
-    if (u.pathname === '/health') return sendJSON(res, 200, { ok: true });
+    if (u.pathname === '/health') return sendJSON(res, 200, { ok: true, transcriptApi: !!TRANSCRIPT_API_KEY });
     let file = u.pathname === '/' ? '/index.html' : u.pathname;
     if (file !== '/index.html') { res.writeHead(404); return res.end('Not found'); }
     const fp = path.join(PUBLIC, 'index.html');
