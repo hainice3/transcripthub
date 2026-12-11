@@ -141,10 +141,21 @@ async function youtubeTranscript(id, wantLang) {
     if (e.code === 'NO_CAPTIONS') throw e;
     const msg = (e.stderr || e.message || '').toString();
     const regionLocked = /not made this video available in your country|available in your country|region/i.test(msg);
-    if (!regionLocked && /private|members-only|sign in/i.test(msg)) throw new Error('This video is private or members-only, so its transcript cannot be fetched. Try a public video.');
+    // NOTE: do not treat "sign in" as private — YouTube's bot check says
+    // "Sign in to confirm you're not a bot" for perfectly public videos on
+    // server IPs. That misclassification skipped the API fallback and showed
+    // a wrong "private" error (seen live 2026-12-11). Always try the API
+    // fallback first; its free info call 404s on truly private videos, so
+    // no credit is spent on them.
+    // Fallback 1: TranscriptAPI (1 credit) — only when yt-dlp failed, so the
+    // free credits are spent solely on videos the free route cannot read.
     try { return await youtubeTranscriptApi(id, wantLang); }
-    catch (apiErr) { console.error('[transcripthub] TranscriptAPI fallback failed:', (apiErr && apiErr.message) || apiErr); }
+    catch (apiErr) {
+      console.error('[transcripthub] TranscriptAPI fallback failed:', (apiErr && apiErr.message) || apiErr);
+      if (apiErr.code === 'NO_CAPTIONS') throw new Error('This video has no captions/subtitles, so no transcript is available. Try another video.');
+    }
     if (regionLocked) throw new Error('This video is blocked outside its country (the uploader restricted it by region), so the server cannot read it. Try another video.');
+    if (/private|members-only/i.test(msg)) throw new Error('This video is private or members-only, so its transcript cannot be fetched. Try a public video.');
     try { return await youtubeTranscriptWeb(id, wantLang); }
     catch (_) { throw new Error('YouTube refused this request from the server (rate limit or block). Wait a minute and try again, or try another video.'); }
   }
