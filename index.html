@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TranscriptHub — YouTube & Instagram Reel Transcript Generator</title>
-<meta name="description" content="Free advanced transcript generator for YouTube videos, Shorts and Instagram Reels. Timestamps, AI summary, chapters, keywords, translation and downloads in TXT, SRT, VTT and PDF.">
+<title>TranscriptHub — YouTube Transcript Generator</title>
+<meta name="description" content="Free advanced transcript generator for YouTube videos and Shorts. Timestamps, AI summary, chapters, keywords, translation and downloads in TXT, SRT, VTT and PDF.">
 <style>
 :root{--bg:#070812;--card:#10101f;--card2:#16162a;--line:#262640;--txt:#f2f2fa;--mut:#9a9ab5;--a1:#ff3d68;--a2:#8b5cf6;--a3:#22d3ee;--ok:#34d399}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -73,11 +73,11 @@ footer{border-top:1px solid var(--line);padding:24px 18px;text-align:center;colo
 <button class="tbtn" onclick="document.body.classList.toggle('light')">🌗 Theme</button></div></header>
 
 <section class="hero">
-<h1>YouTube & Instagram <span>Transcript Generator</span></h1>
-<p>Paste any YouTube video, Shorts or public Instagram Reel link — get the full transcript with timestamps, AI summary, chapters, keywords, translation and downloads. Free, no sign-up.</p>
+<h1>YouTube <span>Transcript Generator</span></h1>
+<p>Paste any YouTube video or Shorts link — get the full transcript with timestamps, AI summary, chapters, keywords, translation and downloads. Free, no sign-up.</p>
 <div class="box">
 <div class="row">
-<input type="text" id="url" placeholder="Paste YouTube or Instagram Reel link here…">
+<input type="text" id="url" placeholder="Paste YouTube video or Shorts link here…">
 <select id="lang"><option value="auto">Language: Auto</option><option value="en">English</option><option value="hi">Hindi</option><option value="es">Spanish</option><option value="fr">French</option><option value="de">German</option><option value="pt">Portuguese</option><option value="ar">Arabic</option><option value="ja">Japanese</option><option value="ko">Korean</option></select>
 <button class="go" id="go">Get Transcript</button>
 </div>
@@ -85,7 +85,7 @@ footer{border-top:1px solid var(--line);padding:24px 18px;text-align:center;colo
 <div class="opts">
 <span id="detect" class="chip none">No link yet</span>
 <label><input type="checkbox" id="showTs" checked> Show timestamps</label>
-<span>Works with: youtube.com · youtu.be · Shorts · instagram.com/reel</span>
+<span>Works with: youtube.com · youtu.be · Shorts</span>
 </div>
 </div>
 </section>
@@ -134,7 +134,7 @@ footer{border-top:1px solid var(--line);padding:24px 18px;text-align:center;colo
 <div class="hist" id="histBox" style="display:none"><h3>🕘 Your recent transcripts</h3><div id="hist"></div></div>
 </section>
 </main>
-<footer>TranscriptHub — free transcript tool for creators, students and researchers. Transcripts belong to the original creators; use them fairly.<br>Note: Instagram Reels without captions need AI audio transcription; if a reel is private or Instagram blocks it, the transcript cannot be fetched.</footer>
+<footer>TranscriptHub — free transcript tool for creators, students and researchers. Transcripts belong to the original creators; use them fairly. </footer>
 
 <script>
 let DATA=null;
@@ -143,7 +143,7 @@ const fmtT=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.flo
 const srtT=s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=Math.floor(s%60),ms=Math.floor((s%1)*1000);return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0')+','+String(ms).padStart(3,'0')};
 function detect(){const u=$('url').value;const d=$('detect');
  if(/youtube\.com|youtu\.be/.test(u)){d.textContent='▶ YouTube detected';d.className='chip yt'}
- else if(/instagram\.com/.test(u)){d.textContent='📸 Instagram detected';d.className='chip ig'}
+ 
  else{d.textContent=u?'Unknown link':'No link yet';d.className='chip none'}}
 $('url').addEventListener('input',detect);
 $('url').addEventListener('paste',()=>setTimeout(detect,50));
@@ -158,7 +158,7 @@ $('go').onclick=async()=>{
  if(!urls[0]){showErr('Please paste a link first.');return}
  $('go').disabled=true;$('err').style.display='none';$('result').style.display='none';$('spin').style.display='block';
  try{
-  for(let i=0;i<urls.length;i++){ $('spinTxt').textContent=urls.length>1?`Processing ${i+1} of ${urls.length}…`:(urls[0].includes('instagram')?'Fetching reel — this can take a little longer…':'Fetching transcript…');
+  for(let i=0;i<urls.length;i++){ $('spinTxt').textContent=urls.length>1?`Processing ${i+1} of ${urls.length}…`:'Fetching transcript…';
    DATA=await getOne(urls[i]); saveHist(DATA); }
   render();
  }catch(e){showErr(e.message)}
