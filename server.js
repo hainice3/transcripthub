@@ -1,4 +1,4 @@
-// TranscriptHub — YouTube + Instagram transcript server (zero npm dependencies)
+// TranscriptHub — YouTube transcript server (zero npm dependencies)
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -341,13 +341,13 @@ const server = http.createServer(async (req, res) => {
     const u = new URL(req.url, 'http://x');
     if (req.method === 'POST' && u.pathname === '/api/transcript') {
       const { url, lang } = await readBody(req);
-      if (!url) return sendJSON(res, 400, { error: 'Please paste a YouTube or Instagram link.' });
+      if (!url) return sendJSON(res, 400, { error: 'Please paste a YouTube link.' });
       let result;
       const id = youtubeId(url);
       if (id) result = await youtubeTranscript(id, lang || 'auto');
-      else if (/instagram\.com\/(reel|reels|p|tv)\//.test(url)) result = await instagramTranscript(url, lang || 'auto');
+      else if (/instagram\.com\//.test(url)) return sendJSON(res, 400, { error: 'Instagram support is removed for now. Please paste a YouTube video or Shorts link.' });
       else if (/youtube\.com|youtu\.be/.test(url)) return sendJSON(res, 400, { error: 'That YouTube link could not be understood. Paste a full video, Shorts or youtu.be link.' });
-      else return sendJSON(res, 400, { error: 'Unsupported link. Paste a YouTube video/Shorts link or a public Instagram Reel link.' });
+      else return sendJSON(res, 400, { error: 'Unsupported link. Paste a YouTube video or Shorts link.' });
       return sendJSON(res, 200, { ...result, analysis: analyse(result.segments) });
     }
     if (req.method === 'POST' && u.pathname === '/api/translate') {
